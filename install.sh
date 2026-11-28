@@ -9,8 +9,11 @@
 #   --help        show this help
 #
 # Environment:
-#   VLC_SUBSYNC_SOURCE        package source (default: GitHub main branch archive);
-#                             may be a local checkout directory or archive for testing
+#   VLC_SUBSYNC_SOURCE        package source (default: a release's installer installs that
+#                             release; the copy in the repository installs the main branch);
+#                             may be a local checkout directory or archive for testing.
+#                             Setting it also turns off the release's tested versions
+#                             unless VLC_SUBSYNC_CONSTRAINTS is set
 #   VLC_SUBSYNC_CONSTRAINTS   dependency versions to install, as a constraints file or URL
 #                             (default: a release's installer uses the versions that
 #                             release was tested with; "none" installs the newest ones)

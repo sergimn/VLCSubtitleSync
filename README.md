@@ -56,7 +56,8 @@ VLC settings are kept. Before it changes `vlcrc` it saves a backup copy next to 
 ## Usage
 
 Open a video and choose a subtitle track: an embedded one, a `.srt`/`.ass`/`.vtt` file
-next to the video, or one you added with **Subtitle → Add Subtitle File…**. That's all.
+next to the video, or one you added with **Subtitle → Add Subtitle File…** (on Windows,
+from the video's folder or its `Subs` folder). That's all.
 A few seconds later a new subtitle track is added and selected. The original track is still in the **Subtitle → Sub Track** menu if you want
 it back.
 

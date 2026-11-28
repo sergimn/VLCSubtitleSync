@@ -230,11 +230,13 @@ played). Then `daemon.resolve_source`:
    itself with other settings (`sidecars.may_be_autoloaded`: in the media dir or a
    `Subs/`/`Subtitles/` dir, name containing the video's as VLC compares names; VLC
    sorts them among its sidecars) make it fall back to the sidecar rule. Otherwise
-   the job fails with an error that names the files ("Can't tell which file subtitle
-   track N is (…)") or, without other files, "Can't find the file of subtitle track N",
-   and says to name the wanted file like the video, keep it next to it and reopen the
-   video (and, for a request without VLC's settings, to restart VLC first if SubSync
-   was updated since it started: the old intf is still running).
+   the job fails with "Can't tell which file subtitle track N is" or, without other
+   files, "Can't find the file of subtitle track N". The error says to name the wanted
+   file like the video, keep it next to it and reopen the video (and, for a request
+   without VLC's settings, to restart VLC first if SubSync was updated since it started:
+   the old intf is still running), then names the possible files last, so the advice
+   survives the status's 240-character limit. On the command line it says to use
+   `--sub-file` instead, and a number past every file is "Subtitle track N not found".
 
 ### File protocol (Lua ↔ daemon) — all files UTF-8 `key=value` lines
 

@@ -215,6 +215,7 @@ def test_cmd_sync_differently_named_subtitle(tmp_path, monkeypatch, capsys):
     err = capsys.readouterr().err
     assert "Can't tell which file subtitle track 1 is" in err
     assert "2_English.srt, 3_English.srt, 8_Spanish.srt" in err
+    assert "Use --sub-file PATH to pick the file" in err and "reopen" not in err
 
 
 def test_cmd_sync_missing_media(tmp_path, capsys):

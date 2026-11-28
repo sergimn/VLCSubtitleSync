@@ -864,11 +864,11 @@ def test_resolve_without_vlc_info_takes_only_an_unambiguous_file(tmp_path):
     # the CLI numbers the one file that isn't a sidecar after them
     assert resolve(single, 0, opened=None, assume_sidecars_first=True)[0].path == one
     # an older intf (no counts): VLC's order and files are unknown
-    with pytest.raises(D.JobError, match=r"Can't tell which file subtitle track 1 is \(English"):
+    with pytest.raises(D.JobError, match=r"track 1 is\. .*Possible files: English"):
         resolve(single, 0, opened=None)
     # VLC is playing but the OS can't say which files it has open: the only file near
     # the video may not be the one the user added from elsewhere
-    with pytest.raises(D.JobError, match=r"Can't tell which file subtitle track 1 is \(English"):
+    with pytest.raises(D.JobError, match=r"track 1 is\. .*Possible files: English"):
         resolve(single, 0, sub_count=1, opened=None)
     # the CLI: one file beyond the sidecars
     en = str(Path(single).with_name("Movie.en.srt"))
@@ -901,7 +901,7 @@ def test_resolve_sidecars_then_hand_added_file(tmp_path):
     # unknown when it was added (the extension, an older intf): only the sidecar is sure
     kw = dict(sub_count=2, sidecars=[en], opened=[added, en])
     assert resolve(media, 0, **kw)[0].path == en
-    with pytest.raises(D.JobError, match=r"track 2 is \(2_English.srt, Movie.en.srt\)"):
+    with pytest.raises(D.JobError, match=r"track 2 is\..*files: 2_English.srt, Movie.en.srt$"):
         resolve(media, 1, **kw)
 
 
@@ -1008,8 +1008,51 @@ def test_resolve_two_hand_added_files_are_ambiguous(tmp_path):
     media = report_layout(tmp_path, "Subs/2_English.srt", "Subs/3_English.srt")
     a, b = (str(tmp_path / "Subs" / n) for n in ("2_English.srt", "3_English.srt"))
     for sub in (0, 1):
-        with pytest.raises(D.JobError, match=r"\(2_English.srt, 3_English.srt\)"):
+        with pytest.raises(D.JobError, match=r"Possible files: 2_English.srt, 3_English.srt$"):
             resolve(media, sub, sub_count=2, opened=[a, b])
+
+
+def test_resolve_cant_tell_keeps_its_advice_when_shortened(tmp_path):
+    # release-style names: the status keeps only the start of a long message
+    stem = "The.Show.S01E02.1080p.WEB-DL.DDP5.1.H.264-GROUP"
+    media = tmp_path / f"{stem}.mkv"
+    media.write_bytes(b"")
+    side = tmp_path / f"{stem}.en.srt"
+    added = [tmp_path / f"The Show - S01E02 - English ({n}).srt" for n in ("forced", "SDH")]
+    for f in (side, *added):
+        f.write_text("", encoding="utf-8")
+    opened = [str(side), *map(str, added)]
+    with pytest.raises(D.JobError) as e:
+        resolve(str(media), 1, sub_count=3, sub_added=2, sidecars=[str(side)], opened=opened)
+    msg = str(e.value)
+    assert len(msg) > 240 and "Possible files: The Show - S01E02 - English (forced).srt" in msg
+    assert D._short(msg).startswith(
+        f'Can\'t tell which file subtitle track 2 is. Name it "{stem}.srt", keep it next to '
+        "the video and reopen the video. Possible files: "
+    )
+
+
+def test_resolve_cli_numbers_past_every_file_and_cli_advice(tmp_path):
+    # the command line has no video to reopen, and a number past every file is out of range
+    media = report_layout(tmp_path, "Movie.srt", "Movie.en.srt")
+    sidecars = [str(tmp_path / "Movie.en.srt"), str(tmp_path / "Movie.srt")]
+
+    def cli(sub):
+        return resolve(media, sub, sidecars=sidecars, opened=None, assume_sidecars_first=True)
+
+    assert cli(1)[0].path == sidecars[1]
+    with pytest.raises(D.JobError, match=r"^Subtitle track 3 not found \(0 embedded, 2 external"):
+        cli(2)
+    for n in ("other.srt", "other2.srt"):
+        (tmp_path / n).write_text("", encoding="utf-8")
+    for sub in (2, 3):
+        with pytest.raises(D.JobError) as e:
+            cli(sub)
+        msg = str(e.value)
+        assert msg.startswith(f"Can't tell which file subtitle track {sub + 1} is. Use --sub-file")
+        assert "reopen" not in msg
+    with pytest.raises(D.JobError, match=r"^Subtitle track 5 not found \(0 embedded, 4 external"):
+        cli(4)
 
 
 def test_resolve_ignores_our_synced_copies_and_vobsub_halves(tmp_path):
@@ -1029,7 +1072,7 @@ def test_resolve_counts_tracks_vlc_has_but_we_cannot_see(tmp_path):
     # VLC lists two extra tracks (one from a file the helper can't see): don't guess
     media = report_layout(tmp_path, "Subs/2_English.srt")
     added = str(tmp_path / "Subs" / "2_English.srt")
-    with pytest.raises(D.JobError, match=r"Can't tell which file subtitle track 1 is \(2_Eng"):
+    with pytest.raises(D.JobError, match=r"track 1 is\. .*Possible files: 2_Eng"):
         resolve(media, 0, sub_count=2, opened=[added])
     with pytest.raises(D.JobError, match="Can't find the file"):
         resolve(media, 0, sub_count=1, opened=[])
@@ -1248,7 +1291,7 @@ def test_resolve_refuses_a_file_vlcs_rules_load_that_subsync_did_not_find(tmp_pa
     side, en, weird = (str(root / n) for n in ("Movie.srt", "Movie.en.srt", "Weird.srt"))
     # SubSync's copy of the rules says VLC loads Weird.srt too, but its scan missed it
     monkeypatch.setattr(S.VlcSidecars, "autoloads", lambda self, p: p == weird)
-    with pytest.raises(D.JobError, match=r"Can't tell which file subtitle track 1 is \(Weird"):
+    with pytest.raises(D.JobError, match=r"track 1 is\. .*Possible files: Weird"):
         resolve_vlc(media, 0, sub_count=3, sub_added=0, opened=[side, en, weird])
     # without VLC's settings it keeps the earlier rule: a file that isn't named like the
     # video was given when it opened, and VLC lists those first

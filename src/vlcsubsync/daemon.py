@@ -948,18 +948,18 @@ def resolve_source(
             ),
             "unknown" if not detected.sub_file_known else repr(sub_file or None),
         )
-    hint = f'Name it "{Path(media).stem}.srt", keep it next to the video and reopen the video'
-    if detected is not None and not exact and not assume_sidecars_first:
-        hint += " (restart VLC first if SubSync was updated since it started)"
+    if assume_sidecars_first:  # the command line: there is no video to reopen
+        hint = "Use --sub-file PATH to pick the file"
+    else:
+        hint = f'Name it "{Path(media).stem}.srt", keep it next to the video and reopen the video'
+        if detected is not None and not exact:
+            hint += " (restart VLC first if SubSync was updated since it started)"
     if exact and autoloaded:
         log.warning(
             "VLC loaded %s by itself, which SubSync's copy of VLC's rules doesn't expect",
             _names(autoloaded),
         )
-        raise JobError(
-            f"Can't tell which file subtitle track {sub_index + 1} is "
-            f"({_names([*autoloaded, *known])}). {hint}"
-        )
+        raise JobError(_cant_tell(sub_index, hint, [*autoloaded, *known]))
 
     # more than one file fits; with VLC's settings known, also when more sidecars are
     # open than VLC listed as the video opened (one appeared since: VLC lists it last)
@@ -1001,12 +1001,23 @@ def resolve_source(
     if path is not None:
         log.info("subtitle track %d is %s (%s)", sub_index + 1, path, where)
         return ResolvedSource("external", path=path)
-    if others or ambiguous:
+    if assume_sidecars_first and k >= len(known) + len(others):
+        # the command line: a number past every subtitle file is just out of range
         raise JobError(
-            f"Can't tell which file subtitle track {sub_index + 1} is "
-            f"({_names([*others, *known])}). {hint}"
+            f"Subtitle track {sub_index + 1} not found "
+            f"({n_embedded} embedded, {len(known) + len(others)} external files)"
         )
+    if others or ambiguous:
+        raise JobError(_cant_tell(sub_index, hint, [*others, *known]))
     raise JobError(f"Can't find the file of subtitle track {sub_index + 1}. {hint}")
+
+
+def _cant_tell(sub_index: int, hint: str, paths: Sequence[str]) -> str:
+    # the advice before the file names: the status keeps only the start of a long message
+    return (
+        f"Can't tell which file subtitle track {sub_index + 1} is. {hint}. "
+        f"Possible files: {_names(paths)}"
+    )
 
 
 def effective_mode(request: P.Request, config: Any) -> str:

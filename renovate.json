@@ -37,6 +37,14 @@
       "matchStrings": ["\\b(?<depName>ubuntu|macos|windows)-(?<currentValue>\\d[\\w.-]*?)\\s*[,\\]]"],
       "datasourceTemplate": "github-runners",
       "versioningTemplate": "docker"
+    },
+    {
+      "description": "uv version the installers download; the github-actions manager reads the setup-uv `version` inputs under the same name",
+      "customType": "regex",
+      "managerFilePatterns": ["/^install\\.(sh|ps1)$/"],
+      "matchStrings": ["astral\\.sh/uv/(?<currentValue>\\d+\\.\\d+\\.\\d+)/install\\."],
+      "depNameTemplate": "astral-sh/uv",
+      "datasourceTemplate": "github-releases"
     }
   ],
   "packageRules": [
@@ -45,6 +53,12 @@
       "matchManagers": ["github-actions", "pre-commit", "custom.regex"],
       "groupName": "CI tooling",
       "automerge": true
+    },
+    {
+      "description": "uv itself (installers and workflows, always the same version) gets its own PR, so a uv release that breaks something fails there, not on main. Users get it with the next release: never automerge.",
+      "matchPackageNames": ["astral-sh/uv"],
+      "groupName": "uv",
+      "automerge": false
     },
     {
       "description": "Runner OS versions (runs-on and matrix os) get their own PR, so a new OS that breaks a job doesn't hold back action updates. The datasource has no release dates, so the minimum release age can't apply.",

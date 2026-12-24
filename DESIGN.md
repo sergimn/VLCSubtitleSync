@@ -572,7 +572,7 @@ The daemon loads the config for every job.
 ## Installation UX
 * Linux/macOS: `curl -LsSf https://github.com/sergimn/VLCSubtitleSync/releases/latest/download/install.sh | sh`
 * Windows: double-click `install.cmd` (or `irm …/install.ps1 | iex`).
-Steps: install `uv` if missing → `uv tool install --python 3.12 vlc-subsync@<archive url>`
+Steps: install `uv` if missing (a pinned version, the one CI uses) → `uv tool install --python 3.12 vlc-subsync@<archive url>`
 (a release's installers: `vlc-subsync@<release wheel> --constraints <release>/constraints.txt`,
 the dependency versions pinned in `uv.lock` that the release's CI tested; uv ≥ 0.5.6
 (the first with `uv tool install --constraints`) is required for that, otherwise the

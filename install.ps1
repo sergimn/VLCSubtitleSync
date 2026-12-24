@@ -165,7 +165,8 @@ function Invoke-Main {
     if (-not $uv) {
         Say 'Installing uv (Python package manager from astral.sh)'
         try {
-            Invoke-RestMethod -Uri 'https://astral.sh/uv/install.ps1' | Invoke-Expression
+            # The uv version CI tested (Renovate bumps it), so a new uv release can't break installs.
+            Invoke-RestMethod -Uri 'https://astral.sh/uv/0.13.14/install.ps1' | Invoke-Expression
         } catch {
             Fail "uv installation failed: $_"
         }

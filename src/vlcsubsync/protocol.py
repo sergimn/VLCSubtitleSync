@@ -103,14 +103,22 @@ def parse_kv(text: str) -> dict[str, str]:
 
 
 def read_kv(path: str | os.PathLike[str]) -> dict[str, str] | None:
-    """Read a key=value file.  Returns ``None`` if it does not exist / is unreadable."""
-    try:
-        data = Path(path).read_bytes()
-    except (FileNotFoundError, NotADirectoryError):
-        return None
-    except OSError:
-        return None
-    return parse_kv(data.decode("utf-8", errors="replace"))
+    """Read a key=value file.  Returns ``None`` if it does not exist / is unreadable.
+
+    On Windows the open can transiently fail while a writer replaces the file; retry
+    briefly, so a file that is there is not reported as missing.
+    """
+    for attempt in range(5):
+        if attempt:
+            time.sleep(0.01)
+        try:
+            data = Path(path).read_bytes()
+        except PermissionError:
+            continue
+        except OSError:
+            return None
+        return parse_kv(data.decode("utf-8", errors="replace"))
+    return None
 
 
 def write_text_atomic(path: str | os.PathLike[str], text: str, retries: int = 10) -> None:

@@ -399,6 +399,7 @@ only picks releases at least 14 days old (`exclude-newer` in `pyproject.toml`).
 Dependency updates are proposed by [Renovate](https://docs.renovatebot.com/) (`renovate.json`) on Sundays, for releases at least 14 days old (CI runner images excepted):
 - CI tooling (GitHub Actions, pre-commit hooks, the CI ruff pin): grouped and automerged when CI passes.
 - CI runner images: grouped and automerged when CI passes, with no minimum age.
+- uv: one PR for the version the installers download and the workflows use, never automerged.
 - Dev extras (pytest, ruff, ...): one grouped `uv.lock` update, automerged when CI passes.
 - Runtime dependencies: one `uv.lock` update per package, never automerged.
 - A weekly lock refresh (`uv lock --upgrade`) for the indirect dependencies (ctranslate2, onnxruntime, ...), never automerged.

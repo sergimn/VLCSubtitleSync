@@ -270,6 +270,25 @@ def test_atomic_write_failure_keeps_old_content(tmp_path, monkeypatch):
     assert [p.name for p in tmp_path.iterdir()] == ["x"]
 
 
+def test_read_kv_retries_a_file_locked_for_a_moment(tmp_path, monkeypatch):
+    # Windows refuses to open a file while another process is replacing it.
+    path = tmp_path / "x.status"
+    P.write_kv(path, {"state": "running"})
+    real, locked = P.Path.read_bytes, [2]
+
+    def read_bytes(self):
+        if locked[0]:
+            locked[0] -= 1
+            raise PermissionError(13, "Permission denied")
+        return real(self)
+
+    monkeypatch.setattr(P.Path, "read_bytes", read_bytes)
+    monkeypatch.setattr(P.time, "sleep", lambda s: None)
+    assert P.read_kv(path) == {"state": "running"}
+    locked[0] = 1000  # never readable: give up instead of waiting forever
+    assert P.read_kv(path) is None
+
+
 def test_atomic_write_retries_permission_error(tmp_path, monkeypatch):
     target = tmp_path / "x"
     real = os.replace

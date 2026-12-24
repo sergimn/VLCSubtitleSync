@@ -218,12 +218,20 @@ jobs:
           py="$tool/bin/python"
           [ -e "$py" ] || py="$tool/Scripts/python.exe"
           [ -e "$py" ] || { echo "::error::no Python in the tool environment $tool"; exit 1; }
-          if ! out="$(uv pip install --python "$py" --dry-run -r "$VLC_SUBSYNC_CONSTRAINTS" 2>&1)"; then
+          if ! out="$(uv pip install --python "$py" --dry-run --color never -r "$VLC_SUBSYNC_CONSTRAINTS" 2>&1)"; then
             echo "$out"
             exit 1
           fi
           echo "$out"
-          echo "$out" | grep -q "Would make no changes"
+          out="${out//$'\r'/}"
+          # Nothing to install or remove. Since uv 0.14 a match can also say "Would update
+          # installer metadata": the packages installed as dependencies have no REQUESTED
+          # marker, and -r would add one.
+          if grep -qE '^ *[-+~] |^Would (download|install|uninstall|reinstall)' <<<"$out" ||
+              ! grep -qxE 'Would (make no changes|update installer metadata)' <<<"$out"; then
+            echo "::error::the installed dependencies are not the versions in constraints.txt"
+            exit 1
+          fi
           # (on Windows, install.ps1 has already checked this)
           if [ "$RUNNER_OS" != Windows ]; then
             "$py" -c "import av, ctranslate2, onnxruntime, faster_whisper; print('speech engine loads')"

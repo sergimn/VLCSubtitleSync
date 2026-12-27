@@ -124,7 +124,7 @@ say "Installing SubSync (automatic subtitle sync for VLC)"
 if [ -z "$UV" ]; then
     say "Installing uv (Python package manager from astral.sh)"
     # The uv version CI tested (Renovate bumps it), so a new uv release can't break installs.
-    download https://astral.sh/uv/0.13.14/install.sh | sh || die "uv installation failed"
+    download https://astral.sh/uv/0.13.15/install.sh | sh || die "uv installation failed"
     UV="$(find_uv || true)"
     [ -n "$UV" ] || die "uv was installed but cannot be found; open a new terminal and re-run"
 fi
